@@ -200,7 +200,7 @@ for (const s of C.HELD_STATS) statDefs[s.stat] = { dir: s.dir, discrete: !!s.dis
   // ---------- step 3: rank, reduce, size and pick ----------
   function interestOf(c, opts) {
     const base = INTEREST[c.tier] || 0;
-    const ts = N.TIER_SHARE[c.tier];
+    const ts = N.statTierShare(c.tier);
     const depth = c.share != null && c.kind === "stat" && ts ? 0.5 * Math.max(0, 1 - c.share / ts) : 0.25;
     let s = base * (1 + depth) * c.weight;
     // P5: a Common to Epic card dealt in each of the player's last 3 games on this hero steps aside. Never Legendary+, never a NEW BEST.

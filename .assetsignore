@@ -62,6 +62,7 @@
 !/deal/
 /deal/**
 !/deal/norms.js
+!/deal/rarity-calibration.js
 !/deal/features.js
 !/deal/catalog.js
 !/deal/engine.js

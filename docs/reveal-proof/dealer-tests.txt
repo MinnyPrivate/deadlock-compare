@@ -1,0 +1,310 @@
+﻿TAP version 13
+# Subtest: the ladder: Common 40, Rare 25, Epic 10, Legendary 1, Mythical 0.1, all from one big set
+ok 1 - the ladder: Common 40, Rare 25, Epic 10, Legendary 1, Mythical 0.1, all from one big set
+  ---
+  duration_ms: 1.8842
+  type: 'test'
+  ...
+# Subtest: a top 0.3% headline stat is a Legendary, never a Rare
+ok 2 - a top 0.3% headline stat is a Legendary, never a Rare
+  ---
+  duration_ms: 0.2719
+  type: 'test'
+  ...
+# Subtest: bad cards mirror the ladder at the bottom, and lower-is-better stats flip
+ok 3 - bad cards mirror the ladder at the bottom, and lower-is-better stats flip
+  ---
+  duration_ms: 0.5107
+  type: 'test'
+  ...
+# Subtest: tail rule: a set under 1,000 games cannot make a Legendary, under 10,000 cannot make a Mythical
+ok 4 - tail rule: a set under 1,000 games cannot make a Legendary, under 10,000 cannot make a Mythical
+  ---
+  duration_ms: 0.1885
+  type: 'test'
+  ...
+# Subtest: ties count against you for whole-number stats
+ok 5 - ties count against you for whole-number stats
+  ---
+  duration_ms: 0.2015
+  type: 'test'
+  ...
+# Subtest: length: cutoffs follow the match length between bucket centres and scale per minute past the ends
+ok 6 - length: cutoffs follow the match length between bucket centres and scale per minute past the ends
+  ---
+  duration_ms: 0.1305
+  type: 'test'
+  ...
+# Subtest: rank: the player's own band is used, and a band set is preferred when it has enough games
+ok 7 - rank: the player's own band is used, and a band set is preferred when it has enough games
+  ---
+  duration_ms: 0.1151
+  type: 'test'
+  ...
+# Subtest: rank: a thin band set falls back to the whole hero set, moved by the band's usual shift
+ok 8 - rank: a thin band set falls back to the whole hero set, moved by the band's usual shift
+  ---
+  duration_ms: 0.1438
+  type: 'test'
+  ...
+# Subtest: rank source: own badge first, then the lobby average, then none
+ok 9 - rank source: own badge first, then the lobby average, then none
+  ---
+  duration_ms: 0.6624
+  type: 'test'
+  ...
+# Subtest: event detectors read the kill and death timeline
+ok 10 - event detectors read the kill and death timeline
+  ---
+  duration_ms: 0.4885
+  type: 'test'
+  ...
+# Subtest: Absolutely Calculated needs the kill to land at least 2 seconds after the death, while still dead
+ok 11 - Absolutely Calculated needs the kill to land at least 2 seconds after the death, while still dead
+  ---
+  duration_ms: 0.2262
+  type: 'test'
+  ...
+# Subtest: Last One Standing needs every teammate dead at once and a kill in that window
+ok 12 - Last One Standing needs every teammate dead at once and a kill in that window
+  ---
+  duration_ms: 0.2837
+  type: 'test'
+  ...
+# Subtest: Palindrome, Buyer's Remorse and Everyone Gets One
+ok 13 - Palindrome, Buyer's Remorse and Everyone Gets One
+  ---
+  duration_ms: 0.2552
+  type: 'test'
+  ...
+# Subtest: canceled, short, custom and unknown-player matches are not dealt
+ok 14 - canceled, short, custom and unknown-player matches are not dealt
+  ---
+  duration_ms: 0.5707
+  type: 'test'
+  ...
+# Subtest: a hand has 4 to 13 cards, never repeats a card or a family on one side
+ok 15 - a hand has 4 to 13 cards, never repeats a card or a family on one side
+  ---
+  duration_ms: 11.5048
+  type: 'test'
+  ...
+# Subtest: Legendary and Mythical cards, good and bad, are always dealt
+ok 16 - Legendary and Mythical cards, good and bad, are always dealt
+  ---
+  duration_ms: 0.4484
+  type: 'test'
+  ...
+# Subtest: P30: damage-type cards share one family, so one damage card per hand
+ok 17 - P30: damage-type cards share one family, so one damage card per hand
+  ---
+  duration_ms: 0.2994
+  type: 'test'
+  ...
+# Subtest: P30: the second card of a family goes to 'also'
+ok 18 - P30: the second card of a family goes to 'also'
+  ---
+  duration_ms: 0.0879
+  type: 'test'
+  ...
+# Subtest: P32: one Joker per hand unless the top two are both Legendary or better
+ok 19 - P32: one Joker per hand unless the top two are both Legendary or better
+  ---
+  duration_ms: 0.1226
+  type: 'test'
+  ...
+# Subtest: a Joker needs its detector to fire and a measured rate, and keeps one slot in the hand
+ok 20 - a Joker needs its detector to fire and a measured rate, and keeps one slot in the hand
+  ---
+  duration_ms: 0.7016
+  type: 'test'
+  ...
+# Subtest: the hero guard switches off a card that fires in over 25% (Joker) or 40% (event) of one hero's games
+ok 21 - the hero guard switches off a card that fires in over 25% (Joker) or 40% (event) of one hero's games
+  ---
+  duration_ms: 0.8928
+  type: 'test'
+  ...
+# Subtest: Joker and event rarity follows how often they happen
+ok 22 - Joker and event rarity follows how often they happen
+  ---
+  duration_ms: 0.0754
+  type: 'test'
+  ...
+# Subtest: supports with a Rare or better assists line get no bad farm cards
+ok 23 - supports with a Rare or better assists line get no bad farm cards
+  ---
+  duration_ms: 1.0006
+  type: 'test'
+  ...
+# Subtest: bad cards soften when the lobby ranks well above the player
+ok 24 - bad cards soften when the lobby ranks well above the player
+  ---
+  duration_ms: 0.6908
+  type: 'test'
+  ...
+# Subtest: bad cards are always on: an awful game is told so
+ok 25 - bad cards are always on: an awful game is told so
+  ---
+  duration_ms: 0.2191
+  type: 'test'
+  ...
+# Subtest: P35 silver lining: one good card survives a terrible game when a Rare or better one exists
+ok 26 - P35 silver lining: one good card survives a terrible game when a Rare or better one exists
+  ---
+  duration_ms: 0.2205
+  type: 'test'
+  ...
+# Subtest: relief card: a bad game with no Rare good card still gets its best good Common, never an all-bad hand
+ok 27 - relief card: a bad game with no Rare good card still gets its best good Common, never an all-bad hand
+  ---
+  duration_ms: 0.3296
+  type: 'test'
+  ...
+# Subtest: no candidates at all still gives a hand of at least four (Common and Middle filler)
+ok 28 - no candidates at all still gives a hand of at least four (Common and Middle filler)
+  ---
+  duration_ms: 0.3824
+  type: 'test'
+  ...
+# Subtest: suits are softly down-weighted, not capped: a Combat-heavy game still finishes with other suits in the hand
+ok 29 - suits are softly down-weighted, not capped: a Combat-heavy game still finishes with other suits in the hand
+  ---
+  duration_ms: 0.2444
+  type: 'test'
+  ...
+# Subtest: the soft weights are exactly 1.0, 0.85, 0.60, 0.35
+ok 30 - the soft weights are exactly 1.0, 0.85, 0.60, 0.35
+  ---
+  duration_ms: 0.06
+  type: 'test'
+  ...
+# Subtest: hand size follows hand strength against the calibration, and the bad side adds at most one card
+ok 31 - hand size follows hand strength against the calibration, and the bad side adds at most one card
+  ---
+  duration_ms: 0.2118
+  type: 'test'
+  ...
+# Subtest: strength weights: a single Mythical is 6 points, not 30
+ok 32 - strength weights: a single Mythical is 6 points, not 30
+  ---
+  duration_ms: 0.0435
+  type: 'test'
+  ...
+# Subtest: the Crown: Valve's MVP gets it, graded Epic by default, with the Clean Crown title for one death or fewer
+ok 33 - the Crown: Valve's MVP gets it, graded Epic by default, with the Clean Crown title for one death or fewer
+  ---
+  duration_ms: 0.603
+  type: 'test'
+  ...
+# Subtest: P5 damping only touches Common to Epic and never a NEW BEST
+ok 34 - P5 damping only touches Common to Epic and never a NEW BEST
+  ---
+  duration_ms: 0.1219
+  type: 'test'
+  ...
+# Subtest: order is random but fixed: the same match and player always deal the same order, a different match deals another
+ok 35 - order is random but fixed: the same match and player always deal the same order, a different match deals another
+  ---
+  duration_ms: 1.8819
+  type: 'test'
+  ...
+# Subtest: deal order: opens on a good card, never opens on a Joker, Crown in the back half
+ok 36 - deal order: opens on a good card, never opens on a Joker, Crown in the back half
+  ---
+  duration_ms: 5.4693
+  type: 'test'
+  ...
+# Subtest: a leaver's game deals a hand with a note and cannot set records
+ok 37 - a leaver's game deals a hand with a note and cannot set records
+  ---
+  duration_ms: 0.2533
+  type: 'test'
+  ...
+# Subtest: cards carry what the UI needs: title, tier, corner rank, comparison, evidence and the norm version
+ok 38 - cards carry what the UI needs: title, tier, corner rank, comparison, evidence and the norm version
+  ---
+  duration_ms: 0.2497
+  type: 'test'
+  ...
+# Subtest: catalog: 45 cards, 12 stat pairs, no duplicate ids, Jokers have a title and flavor
+ok 39 - catalog: 45 cards, 12 stat pairs, no duplicate ids, Jokers have a title and flavor
+  ---
+  duration_ms: 0.2105
+  type: 'test'
+  ...
+# Subtest: Slippery is held: off unless enabled, and then only for a player in fights at least as much as the lobby's median
+ok 40 - Slippery is held: off unless enabled, and then only for a player in fights at least as much as the lobby's median
+  ---
+  duration_ms: 4.4374
+  type: 'test'
+  ...
+# Subtest: norms version: cards carry it, and a patch newer than the norms' window marks them stale
+ok 41 - norms version: cards carry it, and a patch newer than the norms' window marks them stale
+  ---
+  duration_ms: 0.3951
+  type: 'test'
+  ...
+# Subtest: NEW BEST reads the right direction: fewer deaths beats a lower best, more deaths does not
+ok 42 - NEW BEST reads the right direction: fewer deaths beats a lower best, more deaths does not
+  ---
+  duration_ms: 0.5113
+  type: 'test'
+  ...
+# Subtest: a Middle card never outranks a real card in its family (interest is a number)
+ok 43 - a Middle card never outranks a real card in its family (interest is a number)
+  ---
+  duration_ms: 0.0625
+  type: 'test'
+  ...
+# Subtest: history accepts earlier dealt hands as well as lists of card ids
+ok 44 - history accepts earlier dealt hands as well as lists of card ids
+  ---
+  duration_ms: 0.7669
+  type: 'test'
+  ...
+# Subtest: bad input is not dealt, never a crash
+ok 45 - bad input is not dealt, never a crash
+  ---
+  duration_ms: 0.0868
+  type: 'test'
+  ...
+# Subtest: order: the Crown is never in the front half and a hand never opens on a Joker
+ok 46 - order: the Crown is never in the front half and a hand never opens on a Joker
+  ---
+  duration_ms: 4.7802
+  type: 'test'
+  ...
+# Subtest: the root is hidden by default
+ok 47 - the root is hidden by default
+  ---
+  duration_ms: 0.3981
+  type: 'test'
+  ...
+# Subtest: only listed root files are published
+ok 48 - only listed root files are published
+  ---
+  duration_ms: 0.8427
+  type: 'test'
+  ...
+# Subtest: every file the pages load is published
+ok 49 - every file the pages load is published
+  ---
+  duration_ms: 0.8928
+  type: 'test'
+  ...
+# Subtest: every page gets a Content-Security-Policy and the shared security headers
+ok 50 - every page gets a Content-Security-Policy and the shared security headers
+  ---
+  duration_ms: 0.2447
+  type: 'test'
+  ...
+1..50
+# tests 50
+# suites 0
+# pass 50
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 143.9106

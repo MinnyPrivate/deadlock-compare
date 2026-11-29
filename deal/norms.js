@@ -11,12 +11,13 @@
 // Length is smooth: cutoffs are interpolated between the centres of the 8 length buckets and scaled per minute past the ends,
 // the same way the length-aware hero norms work.
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.PM_DEAL_NORMS = factory();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./rarity-calibration"));
+  else root.PM_DEAL_NORMS = factory(typeof PM_RARITY_CALIBRATION === "undefined" ? null : PM_RARITY_CALIBRATION);
+})(typeof self !== "undefined" ? self : this, function (calibration) {
   const TIER_ORDER = ["common", "rare", "epic", "legendary", "mythical"]; // low to high
   const TIER_SHARE = { common: 0.40, rare: 0.25, epic: 0.10, legendary: 0.01, mythical: 0.001 };
   const TIER_NEED = { common: 150, rare: 150, epic: 150, legendary: 1000, mythical: 10000 };
+  const statTierShare = tier => (calibration?.enabled ? calibration.statShares : TIER_SHARE)[tier];
 
   // Share of games at or above v (good side) and at or below v (bad side), from cutoffs q at percentiles pg.
   // Ties count against you: both are the safe (bigger) bound. Integer stats (kills, deaths, assists) use the bound only.
@@ -121,8 +122,9 @@
       const botS = bottomShare(set.q, pg, value, discrete);
       const goodShare = flip ? botS : topS;
       const badShare = flip ? topS : botS;
-      if (goodShare <= TIER_SHARE[t] + 1e-9) return finish(set, "good", t, goodShare, badShare);
-      if (badShare <= TIER_SHARE[t] + 1e-9) return finish(set, "bad", t, badShare, goodShare);
+      const cutoff = statTierShare(t) + 1e-9;
+      if (goodShare <= cutoff) return finish(set, "good", t, goodShare, badShare);
+      if (badShare <= cutoff) return finish(set, "bad", t, badShare, goodShare);
     }
     const set = resolve(index, heroTable, stat, durationS, band, 150);
     if (!set) return null;
@@ -143,11 +145,11 @@
   function tierOfShare(share, kind) {
     if (share < 0.001) return "mythical";
     if (share < 0.01) return "legendary";
-    if (share < 0.10) return "epic";
+    if (share < (calibration?.enabled ? calibration.eventEpicShare : 0.10)) return "epic";
     if (share < 0.25) return "rare";
     if (kind !== "joker" && share <= 0.40) return "common";
     return null; // too common to deal
   }
 
-  return { TIER_ORDER, TIER_SHARE, TIER_NEED, topShare, bottomShare, bandOf, resolve, grade, median, tierOfShare };
+  return { TIER_ORDER, TIER_SHARE, TIER_NEED, statTierShare, topShare, bottomShare, bandOf, resolve, grade, median, tierOfShare };
 });

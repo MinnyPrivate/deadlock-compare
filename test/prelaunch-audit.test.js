@@ -13,8 +13,9 @@ const { after, before, test } = require("node:test");
 const site = resolve(__dirname, "..");
 const chrome = process.env.PM_AUDIT_CHROME || (process.platform === "win32"
   ? "C:/Program Files/Google/Chrome/Application/chrome.exe" : "chromium");
-const match = require("./137018749.json");
-const profile = require("./profile_fixture.json");
+const revealOnly = Boolean(process.env.PM_REVEAL_MATCHES);
+const match = revealOnly ? null : require("./137018749.json");
+const profile = revealOnly ? null : require("./profile_fixture.json");
 const routes = new Map();
 const staticFiles = new Map();
 const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -198,8 +199,6 @@ async function navigate(path) {
 async function waitPage(expression, ms) {
   return until(() => page(expression).catch(() => false), "Page did not satisfy " + expression, ms);
 }
-const standardId = match.match_info.match_id;
-const localMatch = `/?match=${standardId}&src=test/${standardId}.json`;
 async function loaded(id) {
   try { await waitPage(`state.match?.match_id === ${id} && !document.body.classList.contains('noMatch')`, 13_000); }
   catch (error) {
@@ -207,6 +206,10 @@ async function loaded(id) {
     throw new Error(`Match ${id}: ${status}`, { cause: error });
   }
 }
+
+if (revealOnly) return;
+const standardId = match.match_info.match_id;
+const localMatch = `/?match=${standardId}&src=test/${standardId}.json`;
 
 test("U1 and I1: the website can start with a player while the companion session is paused", async () => {
   const id = Number(profile.profile.account_id);

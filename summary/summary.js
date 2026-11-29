@@ -736,7 +736,7 @@ window.Summary = (() => {
     const stillViewing = () => state.match === source && handRequest === request;
     handAnimation.clear();
     handView.hidden = false;
-    handStatus.textContent = "Dealing cards…";
+    handStatus.textContent = "Preparing cards…";
     try {
       const hand = await window.HighlightsHand.deal(source, player);
       if (!stillViewing()) return;
