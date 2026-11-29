@@ -16,7 +16,7 @@
  * crown (printed in brass, like the logo), joker (a misprint: off-register inks,
  * one line printed upside down).
  *
- * The only stamp is NEW BEST (a personal record), so it always means something.
+ * The only mark is NEW BEST (a personal record, the certified seal), so it always means something.
  *
  * Bad cards are the same card with damage, scaled to how bad it was:
  *   1 scuffed  2 creased  3 torn corner, taped  4 torn in two, taped  5 torn, taped, stained
@@ -214,27 +214,34 @@
       const s = el('symbol', { id: 'pm-suit-' + k, viewBox: A.suits[k].viewBox }, defs);
       el('path', { d: A.suits[k].d, fill: 'currentColor', 'fill-rule': 'evenodd' }, s);
     }
-    if (A.logo) {
-      const s = el('symbol', { id: 'pm-logo', viewBox: A.logo.viewBox }, defs);
-      s.innerHTML = A.logo.inner;
+    for (const [id, L] of [['pm-logo', A.logo], ['pm-logo-plain', A.logoPlain || A.logo]]) {
+      if (!L) continue;
+      const s = el('symbol', { id, viewBox: L.viewBox }, defs);
+      s.innerHTML = L.inner;
     }
 
     const cp = el('clipPath', { id: 'pm-oval-clip' }, defs);
     el('ellipse', { cx: OVAL.cx, cy: OVAL.cy, rx: OVAL.rx, ry: OVAL.ry }, cp);
     const cm = el('clipPath', { id: 'pm-med-clip' }, defs);
     el('circle', { cx: MED.cx, cy: MED.cy, r: MED.r }, cm);
+    const cpWm = el('clipPath', { id: 'pm-wm-clip' }, defs);
+    el('rect', { x: 19, y: 19, width: W - 38, height: 262 }, cpWm);
+    // watermark: the hero fades out toward the edges, so the render's own crop never shows
+    const wmg = el('radialGradient', { id: 'pm-wm-fade' }, defs);
+    el('stop', { offset: '0', 'stop-color': '#fff' }, wmg);
+    el('stop', { offset: '.6', 'stop-color': '#fff' }, wmg);
+    el('stop', { offset: '1', 'stop-color': '#000' }, wmg);
+    const wmm = el('mask', { id: 'pm-wm-mask', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H }, defs);
+    el('rect', { x: 46, y: 28, width: 158, height: 272, fill: 'url(#pm-wm-fade)' }, wmm);
+    // the field inside each tier's inner rule: the 'bleed' hero fills it edge to edge
+    for (const [k, inset] of [[0, 13.4], [1, 17.9], [2, 19.9]]) {
+      const c = el('clipPath', { id: 'pm-field-clip-' + k }, defs);
+      el('rect', { x: inset, y: inset, width: W - 2 * inset, height: H - 2 * inset, rx: 3 }, c);
+    }
     const cpIn = el('clipPath', { id: 'pm-inner-clip' }, defs);
     el('rect', { x: 19, y: 19, width: W - 38, height: H - 38, rx: 4 }, cpIn);
     const cpBack = el('clipPath', { id: 'pm-back-field' }, defs);
     el('rect', { x: 23.5, y: 23.5, width: W - 47, height: H - 47, rx: 3 }, cpBack);
-
-    // worn rubber-stamp ink: speckled holes where the stamp missed the paper
-    // stamp wear: fine speckle in the stamp's own units (120 x 46), so it never fades a whole word
-    const f = el('filter', { id: 'pm-wear-f', filterUnits: 'userSpaceOnUse', x: -10, y: -10, width: 140, height: 66 }, defs);
-    el('feTurbulence', { type: 'fractalNoise', baseFrequency: '.42', numOctaves: 2, seed: 7, result: 'n' }, f);
-    el('feColorMatrix', { in: 'n', type: 'matrix', values: '0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -3.4 2.55' }, f);
-    const m = el('mask', { id: 'pm-wear', maskUnits: 'userSpaceOnUse', x: -10, y: -10, width: 140, height: 66 }, defs);
-    el('rect', { x: -10, y: -10, width: 140, height: 66, fill: '#fff', filter: 'url(#pm-wear-f)' }, m);
 
     for (const r of ORDER) defs.appendChild(buildEngraving(r));
     defs.appendChild(buildBack());
@@ -255,7 +262,9 @@
 
     // Wave band behind the stat number: Rare up.
     if (t >= 1) {
-      el('path', { d: waveBand(50, 200, 61, t >= 3 ? 15 : 13, t >= 2 ? 2.5 : 2, t >= 3 ? 9 : 7), class: 'e-band' }, g);
+      // in a group the 'bleed' layout moves down with the number (--e-band-y, inherited through <use>)
+      const bg = el('g', { class: 'e-bandg' }, g);
+      el('path', { d: waveBand(50, 200, 61, t >= 3 ? 15 : 13, t >= 2 ? 2.5 : 2, t >= 3 ? 9 : 7), class: 'e-band' }, bg);
     }
 
     // Frame.
@@ -283,17 +292,19 @@
     }
 
     // The oval: engraved ground, then rings.
-    el('ellipse', { cx: OVAL.cx, cy: OVAL.cy, rx: OVAL.rx, ry: OVAL.ry, class: 'e-ground' }, g);
-    const hg = el('g', { 'clip-path': 'url(#pm-oval-clip)', class: 'e-hatch' }, g);
+    // the oval group can be switched off per card (--e-oval: 0) for the 'watermark' layout
+    const og = el('g', { class: 'e-oval' }, g);
+    el('ellipse', { cx: OVAL.cx, cy: OVAL.cy, rx: OVAL.rx, ry: OVAL.ry, class: 'e-ground' }, og);
+    const hg = el('g', { 'clip-path': 'url(#pm-oval-clip)', class: 'e-hatch' }, og);
     for (const l of hatch(OVAL.cx, OVAL.cy, OVAL.rx, OVAL.ry, t === 4 ? 1.7 : 2.1)) {
       el('path', { d: l.d, 'stroke-width': f1(l.w) }, hg);
     }
     if (t >= 2) {
-      el('path', { d: rosette(OVAL.cx, OVAL.cy, OVAL.rx + 4.5, OVAL.ry + 4.5, 1.6, t >= 3 ? 44 : 36, 3, 2, 3.2), class: 'e-ring' }, g);
-      el('ellipse', { cx: OVAL.cx, cy: OVAL.cy, rx: OVAL.rx + 12.2, ry: OVAL.ry + 12.2, class: 'e-rule e-rule--ring' }, g);
+      el('path', { d: rosette(OVAL.cx, OVAL.cy, OVAL.rx + 4.5, OVAL.ry + 4.5, 1.6, t >= 3 ? 44 : 36, 3, 2, 3.2), class: 'e-ring' }, og);
+      el('ellipse', { cx: OVAL.cx, cy: OVAL.cy, rx: OVAL.rx + 12.2, ry: OVAL.ry + 12.2, class: 'e-rule e-rule--ring' }, og);
     }
-    el('ellipse', { cx: OVAL.cx, cy: OVAL.cy, rx: OVAL.rx, ry: OVAL.ry, class: 'e-rule e-rule--oval' }, g);
-    el('ellipse', { cx: OVAL.cx, cy: OVAL.cy, rx: OVAL.rx + 2.6, ry: OVAL.ry + 2.6, class: 'e-rule e-rule--oval2' }, g);
+    el('ellipse', { cx: OVAL.cx, cy: OVAL.cy, rx: OVAL.rx, ry: OVAL.ry, class: 'e-rule e-rule--oval' }, og);
+    el('ellipse', { cx: OVAL.cx, cy: OVAL.cy, rx: OVAL.rx + 2.6, ry: OVAL.ry + 2.6, class: 'e-rule e-rule--oval2' }, og);
 
     if (t >= 2) {
       for (const [x, y] of [[13, 13], [W - 13, 13], [13, H - 13], [W - 13, H - 13]]) {
@@ -491,26 +502,61 @@
     el('path', { d: rosette(cx, cy, 58.5, 58.5, 1.9, 22, 3, 2, 3.4), class: 'k-line k-line--fine' }, g);
     el('circle', { cx, cy, r: 66, class: 'k-rule k-rule--mid' }, g);
     el('circle', { cx, cy, r: 53, class: 'k-rule' }, g);
-    let beads = '';
-    for (let i = 0; i < 56; i++) {
-      const a = i / 56 * TAU;
-      beads += dot(cx + 48.5 * Math.cos(a), cy + 48.5 * Math.sin(a), 1.25);
-    }
-    el('path', { d: beads, class: 'k-fill' }, g);
-    el('circle', { cx, cy, r: 44.5, class: 'k-rule' }, g);
+
     return g;
   }
 
-  /* ---------- the NEW BEST stamp (the only stamp) ---------- */
-  function stampSVG() {
-    const s = el('svg', { viewBox: '0 0 120 46', class: 'pm-stamp', 'aria-hidden': 'true' });
-    const g = el('g', { mask: 'url(#pm-wear)' }, s);
-    el('rect', { x: 2, y: 2, width: 116, height: 42, rx: 4, class: 'st-line st-line--heavy' }, g);
-    el('rect', { x: 6, y: 6, width: 108, height: 34, rx: 2, class: 'st-line' }, g);
-    const t = el('text', { x: 60, y: 27.5, 'text-anchor': 'middle', class: 'st-word' }, g);
-    t.textContent = 'NEW BEST';
-    const t2 = el('text', { x: 60, y: 35.6, 'text-anchor': 'middle', class: 'st-small' }, g);
-    t2.textContent = 'PERSONAL RECORD';
+  /* ---------- round 3's coroner's wax seal (kept for comparison: o.mark 'wax') ---------- */
+  function waxSealSVG(seed) {
+    const s = el('svg', { viewBox: '-55 -55 110 110', class: 'pm-seal', 'aria-hidden': 'true' });
+    const R = rng(seed || 11);
+    // squeezed wax: a lumpy disc with a few short runs at the edge
+    const p1 = R() * TAU, p2 = R() * TAU, p3 = R() * TAU;
+    const runs = [0, 1, 2].map(() => [R() * TAU, 2.5 + R() * 3]);
+    const pts = [];
+    for (let i = 0; i < 180; i++) {
+      const a = i / 180 * TAU;
+      let r = 45 + 2.2 * Math.sin(5 * a + p1) + 1.3 * Math.sin(9 * a + p2) + .7 * Math.sin(17 * a + p3);
+      for (const [ra, rl] of runs) { const d = Math.atan2(Math.sin(a - ra), Math.cos(a - ra)); r += rl * Math.exp(-(d * d) / .012); }
+      pts.push([r * Math.cos(a), r * Math.sin(a)]);
+    }
+    el('path', { d: poly(pts, true), class: 'w-wax' }, s);
+    // the pressed face, sunk into the wax
+    el('circle', { r: 37.5, class: 'w-press' }, s);
+    el('circle', { r: 36, class: 'w-ring' }, s);
+    el('circle', { r: 24.5, class: 'w-ring' }, s);
+    const id = 'pm-seal-arc-' + (seed || 11);
+    el('path', { id, d: 'M-30.3 0a30.3 30.3 0 1 1 60.6 0a30.3 30.3 0 1 1 -60.6 0', fill: 'none' }, s);
+    const tx = el('text', { class: 'w-text' }, s);
+    // textLength pins the words to exactly one lap, so the seam never overlaps
+    const tp = el('textPath', { href: '#' + id, startOffset: '0', textLength: '188', lengthAdjust: 'spacing' }, tx);
+    tp.textContent = 'PERSONAL RECORD \u00b7 POSTMORTEM \u00b7 ';
+    const t1 = el('text', { y: -4.5, class: 'w-small', 'text-anchor': 'middle' }, s);
+    t1.textContent = 'NEW';
+    const t2 = el('text', { y: 11.5, class: 'w-big', 'text-anchor': 'middle' }, s);
+    t2.textContent = 'BEST';
+    return s;
+  }
+
+  /* ---------- NEW BEST: the certified seal (round 1's Legendary seal, now the only mark) ---------- */
+  function certSealSVG(suit, seed) {
+    const s = el('svg', { viewBox: '-52 -52 104 104', class: 'pm-seal pm-cert', 'aria-hidden': 'true' });
+    const pts = [];
+    for (let i = 0; i < 96; i++) { const a = i / 96 * TAU, r = i % 2 ? 44.5 : 48; pts.push([r * Math.cos(a), r * Math.sin(a)]); }
+    const rim = poly(pts, true);
+    el('path', { d: rim, class: 'c-edge' }, s);   // a paper outline, so it lifts off any ink
+    el('path', { d: rim, class: 'c-rim' }, s);
+    el('circle', { r: 40, class: 'c-line' }, s);
+    el('circle', { r: 27, class: 'c-line' }, s);
+    const id = 'pm-cert-arc-' + seed;
+    el('path', { id, d: 'M-33.5 0a33.5 33.5 0 1 1 67 0a33.5 33.5 0 1 1 -67 0', fill: 'none' }, s);
+    const tx = el('text', { class: 'c-text' }, s);
+    // textLength pins the words to exactly one lap, so the seam never overlaps
+    const tp = el('textPath', { href: '#' + id, startOffset: '0', textLength: '208', lengthAdjust: 'spacing' }, tx);
+    tp.textContent = 'NEW BEST \u00b7 CERTIFIED \u00b7 POSTMORTEM \u00b7 CERTIFIED \u00b7 ';
+    el('use', { href: '#pm-suit-' + suit, x: -9.5, y: -21.5, width: 19, height: 19, class: 'c-suit' }, s);
+    const t = el('text', { y: 14.5, class: 'c-word', 'text-anchor': 'middle' }, s);
+    t.textContent = 'BEST';
     return s;
   }
 
@@ -602,7 +648,15 @@
     const rarityName = o.rarity === 'middle' ? 'Middle' : R.name;
     const rank = o.rank || R.rank;
     const heroArt = window.PM_CARD_ART.heroes[o.hero];
-    const layout = heroArt && o.layout === 'cameo' ? 'cameo' : 'pip';
+    const icon = o.icon || suit;   // e.g. 'joker3' to trial another drawing of the suit
+    // where the hero sits: 'bleed' (default: no oval, no centre pip; the hero printed pale and
+    // large, filling the card to its inner rule, the stat set over his chest), 'pip' (medallion
+    // under the suit pip), 'portrait' (round 1:
+    // the hero fills the oval), 'window' (hero in the oval, pip in the medallion), 'cameo'
+    // (hero in front of a ghost pip), 'watermark' (no oval: the hero printed large and pale,
+    // the pip solid below the head)
+    const LAYOUTS = ['bleed', 'pip', 'portrait', 'window', 'cameo', 'watermark'];
+    const layout = !heroArt ? 'pip' : LAYOUTS.includes(o.layout) ? o.layout : 'bleed';
     const heroName = o.heroName || 'Haze';
     const of = o.of || 1000;
     const bad = o.bad === true ? t + 1 : o.bad;
@@ -610,6 +664,7 @@
     if (bad) cls.push('is-bad', 'bad-' + bad);
     if (o.eyes === false) cls.push('no-eyes');
     if (suit === 'joker') cls.push('is-misprint');
+    if (o.ink) cls.push('ink-' + o.ink);
     const card = h('article', cls.join(' '));
     const title = o.title || (suit === 'joker' ? 'The Joker' : `${R.word} of ${S.plural}`);
     const comparison = o.comparison ?? `Number ${num(o.no)} of ${num(of)} ${heroName} games`;
@@ -639,16 +694,31 @@
     let med = null;
     const hv = heroArt?.viewBox || '0 0 280 380';
     const [, , vw, vh] = hv.split(' ').map(Number);
-    if (layout === 'cameo') {
-      el('use', { href: '#pm-suit-' + suit, x: OVAL.cx - 54, y: OVAL.cy - 66, width: 108, height: 116, class: 'pm-pip pm-pip--ghost' }, pg);
-      const sw = OVAL.rx * 2 * 0.74, sh = sw * vh / vw;
-      el('use', { href: '#pm-hero-' + o.hero, x: f1(OVAL.cx - sw / 2 + 1), y: f1(OVAL.cy + OVAL.ry - sh * 0.86), width: f1(sw), height: f1(sh) }, pg);
-    } else {
-      el('use', { href: '#pm-suit-' + suit, x: OVAL.cx - 44, y: OVAL.cy - 62, width: 88, height: 96, class: 'pm-pip' }, pg);
-    }
-    if (layout === 'pip' && heroArt) {
-      // the hero sits in a small medallion on the oval's lower edge (its own layer, so the
-      // Legendary ink bleed passes under it)
+    // Every hero is framed from its traced head metrics (tools/trace_heroes.py): the top of
+    // the head sits on box.top, the face is centred on box.cx, and the head band (head plus
+    // neck) fits box.h, so the whole head always shows and the shoulders crop below it.
+    const FR = heroArt?.frame || [5, vw / 2, vw * 0.45, vh * 0.56, vh * 0.42];
+    // box.cover [x0, x1, y1]: the render must reach past these edges, so its own crop never
+    // shows; the face slides off centre a little rather than leave a gap at the border.
+    const hero = (parent, box) => {
+      const [top, fcx, hw, band] = FR;
+      const sc = Math.min(box.h / band, box.w * 1.15 / hw);
+      let x = box.cx - fcx * sc, y = box.top - top * sc;
+      if (box.cover) {
+        const [x0, x1, y1] = box.cover;
+        x = Math.min(x0, Math.max(x, x1 - vw * sc));
+        y = Math.max(y, y1 - vh * sc);
+      }
+      el('use', { href: '#pm-hero-' + o.hero, x: f1(x), y: f1(y), width: f1(vw * sc), height: f1(vh * sc) }, parent);
+    };
+    // the jester is as wide at the top as at the middle, so in the oval it sits smaller and
+    // lower, or the oval's narrow top clips the hat
+    const wide = icon === 'joker';
+    const pip = (parent, w, hgt, cx, cy, cls) =>
+      el('use', { href: '#pm-suit-' + icon, x: f1(cx - w / 2), y: f1(cy - hgt / 2), width: f1(w), height: f1(hgt), class: cls || 'pm-pip' }, parent);
+    // the small medallion on the oval's lower edge; its own layer, so the Legendary ink bleed
+    // passes under it. It holds the hero, or (layout 'window') the suit pip.
+    const medallion = withHero => {
       med = el('svg', { class: 'pm-portrait pm-medal', viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
       el('circle', { cx: MED.cx, cy: MED.cy, r: MED.r + 4.2, class: 'm-plate' }, med);
       el('circle', { cx: MED.cx, cy: MED.cy, r: MED.r, class: 'm-ground' }, med);
@@ -657,17 +727,65 @@
         const v = (y - MED.cy) / MED.r, half = MED.r * Math.sqrt(Math.max(0, 1 - v * v));
         el('path', { d: `M${f1(MED.cx - half)} ${f1(y)}H${f1(MED.cx + half)}`, class: 'm-hatch' }, mg);
       }
-      const sw = MED.r * 2 * 1.02, sh = sw * vh / vw;
-      el('use', { href: '#pm-hero-' + o.hero, x: f1(MED.cx - sw / 2 + 1), y: f1(MED.cy - MED.r + 3), width: f1(sw), height: f1(sh) }, mg);
+      if (withHero) hero(mg, { cx: MED.cx, top: MED.cy - MED.r + 4.5, w: MED.r * 1.2, h: MED.r * 1.36 });
+      else pip(mg, MED.r * 1.5, MED.r * 1.62, MED.cx, MED.cy, 'pm-pip pm-pip--med');
       el('circle', { cx: MED.cx, cy: MED.cy, r: MED.r, class: 'm-rule' }, med);
       el('circle', { cx: MED.cx, cy: MED.cy, r: MED.r + 2.6, class: 'm-rule m-rule--fine' }, med);
+    };
+    const OV_TOP = OVAL.cy - OVAL.ry;
+    if (layout === 'bleed') {
+      // Full bleed: the eyes sit on one line on every card (EYE), far enough above the number;
+      // the scale comes from the brow-to-crown height, so tall hair (Haze) and a small head
+      // (Lash) both fill the card. The render is held past the side rules so its crop never
+      // shows; if it ends above the bottom rule, its last rows fade out under the text.
+      card.classList.add('no-oval');
+      const inset = [13.4, 17.9][t] ?? 19.9;
+      const [top, fcx, , , eye] = FR;
+      const EYE = 146;
+      const sc = Math.min(1.1, Math.max(0.8, 120 / Math.max(1, eye - top)));
+      const x = Math.min(inset, Math.max(W / 2 - fcx * sc, W - inset - vw * sc));
+      const y = EYE - eye * sc, bottom = y + vh * sc;
+      const bl = el('svg', { class: 'pm-portrait pm-watermark pm-bleedhero', viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
+      const bgp = el('g', { 'clip-path': `url(#pm-field-clip-${Math.min(t, 2)})` }, bl);
+      let target = bgp;
+      if (bottom < H - inset) {
+        const id = 'pm-bfade-' + hash(o.hero + suit + r + String(o.value));
+        const d = el('defs', {}, bl);
+        const lg = el('linearGradient', { id: id + 'g', gradientUnits: 'userSpaceOnUse', x1: 0, y1: f1(bottom - 46), x2: 0, y2: f1(bottom - 2), gradientTransform: '' }, d);
+        el('stop', { offset: '0', 'stop-color': '#fff' }, lg);
+        el('stop', { offset: '1', 'stop-color': '#000' }, lg);
+        const mk = el('mask', { id, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H }, d);
+        el('rect', { x: 0, y: 0, width: W, height: H, fill: `url(#${id}g)` }, mk);
+        target = el('g', { mask: `url(#${id})` }, bgp);
+      }
+      el('use', { href: '#pm-hero-' + o.hero, x: f1(x), y: f1(y), width: f1(vw * sc), height: f1(vh * sc) }, target);
+      face.insertBefore(bl, face.firstChild.nextSibling);
+    } else if (layout === 'cameo') {
+      if (wide) pip(pg, 92, 92, OVAL.cx, OVAL.cy - 2, 'pm-pip pm-pip--ghost');
+      else pip(pg, 108, 116, OVAL.cx, OVAL.cy - 8, 'pm-pip pm-pip--ghost');
+      hero(pg, { cx: OVAL.cx, top: OV_TOP + 22, w: 58, h: 76 });
+    } else if (layout === 'portrait' || layout === 'window') {
+      // the hero's bust fills the oval: head in the upper part, shoulders to the rim
+      hero(pg, { cx: OVAL.cx, top: OV_TOP + 9, w: 72, h: 88 });
+      if (layout === 'window') medallion(false);
+    } else if (layout === 'watermark') {
+      card.classList.add('no-oval');
+      const wm = el('svg', { class: 'pm-portrait pm-watermark', viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
+      const wg = el('g', { 'clip-path': 'url(#pm-wm-clip)', mask: 'url(#pm-wm-mask)' }, wm);
+      hero(wg, { cx: W / 2, top: 99, w: 104, h: 104 });
+      face.insertBefore(wm, face.firstChild.nextSibling);
+      pip(por, 62, 68, OVAL.cx, OVAL.cy + 50);
+    } else {
+      if (wide) pip(pg, 78, 78, OVAL.cx, OVAL.cy - 9);
+      else pip(pg, 88, 96, OVAL.cx, OVAL.cy - 14);
+      if (heroArt) medallion(true);
     }
     face.appendChild(por);
 
     for (const pos of ['tl', 'br']) {
       const idx = h('div', 'pm-idx pm-idx--' + pos);
       idx.appendChild(h('span', 'pm-rank' + (rank.length > 1 ? ' is-ten' : ''), rank));
-      idx.appendChild(suitIcon(suit, 'pm-suit'));
+      idx.appendChild(suitIcon(icon, 'pm-suit'));
       face.appendChild(idx);
     }
 
@@ -701,8 +819,10 @@
     if (t === 3) face.appendChild(h('div', 'pm-bleed'));
     if (med) face.appendChild(med);
     if (o.newBest) {
-      const st = h('div', 'pm-stampwrap');
-      st.appendChild(stampSVG());
+      // the certified seal; o.mark 'wax' keeps round 3's wax seal for comparison
+      const seed = hash(String(o.value) + o.stat + suit);
+      const st = h('div', 'pm-sealwrap' + (o.mark === 'wax' ? ' is-wax' : ''));
+      st.appendChild(o.mark === 'wax' ? waxSealSVG(seed) : certSealSVG(icon, seed));
       face.appendChild(st);
     }
     face.appendChild(h('div', 'pm-light'));
@@ -788,7 +908,7 @@
     return t;
   }
 
-  function renderBack() {
+  function renderBack(o = {}) {
     ensureDefs();
     const card = h('article', 'pm-card pm-back');
     card.setAttribute('aria-label', 'Postmortem card, face down');
@@ -798,9 +918,15 @@
     const engr = el('svg', { class: 'pm-engr', viewBox: `0 0 ${W} ${H}`, 'aria-hidden': 'true' });
     el('use', { href: '#pm-back' }, engr);
     face.appendChild(engr);
-    // the logo slot: swap card/src/logo.svg and rebuild art.js
+    // the logo slot: card/src/logo.svg (or logo_plain.svg with { legend: false }), built by
+    // tools/build_logo.py and tools/build_card_art.mjs
     const coin = el('svg', { class: 'pm-coin', viewBox: '0 0 200 200', 'aria-hidden': 'true' });
-    el('use', { href: '#pm-logo', width: 200, height: 200 }, coin);
+    if (o.legend === false) el('use', { href: '#pm-logo-plain', width: 200, height: 200 }, coin);
+    else {
+      // the legend turns to mush on small cards, so those show the plain coin (see card.css)
+      el('use', { href: '#pm-logo', width: 200, height: 200, class: 'coin-legend' }, coin);
+      el('use', { href: '#pm-logo-plain', width: 200, height: 200, class: 'coin-plain' }, coin);
+    }
     face.appendChild(coin);
     face.appendChild(h('div', 'pm-light'));
     tilt.appendChild(face);
