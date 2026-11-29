@@ -1,0 +1,170 @@
+{
+  "sample": {
+    "matches": 516,
+    "distinctMatches": 516,
+    "players": 6160,
+    "matchModes": {
+      "1": 16,
+      "4": 500
+    },
+    "gameModes": {
+      "1": 508,
+      "4": 8
+    }
+  },
+  "normVersion": "2026-11-26.2",
+  "experiment": {
+    "statShares": {
+      "common": 0.4,
+      "rare": 0.04,
+      "epic": 0.0176,
+      "legendary": 0.0075,
+      "mythical": 0.001
+    },
+    "eventEpicShare": 0.025
+  },
+  "rounds": [
+    {
+      "enabled": false,
+      "hands": 6096,
+      "cards": 32707,
+      "notDealt": {
+        "unsupported_mode": 64
+      },
+      "ranks": {
+        "own": 5519,
+        "lobby": 481,
+        "none": 96
+      },
+      "sizes": {
+        "4": 1539,
+        "5": 2232,
+        "6": 1440,
+        "7": 556,
+        "8": 203,
+        "9": 57,
+        "10": 47,
+        "11": 13,
+        "12": 8,
+        "13": 1
+      },
+      "tiers": {
+        "middle": 228,
+        "common": 1600,
+        "rare": 16088,
+        "epic": 13623,
+        "legendary": 1031,
+        "mythical": 137
+      },
+      "handTiers": {
+        "epic": 5502,
+        "legendary": 952,
+        "mythical": 102
+      },
+      "byKind": {
+        "stat": {
+          "middle": 228,
+          "common": 1589,
+          "rare": 14867,
+          "epic": 10541,
+          "legendary": 834,
+          "mythical": 135
+        },
+        "joker": {
+          "middle": 0,
+          "common": 0,
+          "rare": 346,
+          "epic": 1056,
+          "legendary": 142,
+          "mythical": 0
+        },
+        "event": {
+          "middle": 0,
+          "common": 11,
+          "rare": 875,
+          "epic": 1555,
+          "legendary": 20,
+          "mythical": 0
+        },
+        "crown": {
+          "middle": 0,
+          "common": 0,
+          "rare": 0,
+          "epic": 471,
+          "legendary": 35,
+          "mythical": 2
+        }
+      },
+      "left": 22
+    },
+    {
+      "enabled": true,
+      "hands": 6096,
+      "cards": 24748,
+      "notDealt": {
+        "unsupported_mode": 64
+      },
+      "ranks": {
+        "own": 5519,
+        "lobby": 481,
+        "none": 96
+      },
+      "sizes": {
+        "4": 5821,
+        "5": 213,
+        "6": 40,
+        "7": 18,
+        "8": 3,
+        "9": 1
+      },
+      "tiers": {
+        "middle": 230,
+        "common": 15870,
+        "rare": 6169,
+        "epic": 1626,
+        "legendary": 713,
+        "mythical": 140
+      },
+      "handTiers": {
+        "epic": 1826,
+        "legendary": 721,
+        "mythical": 105
+      },
+      "byKind": {
+        "stat": {
+          "middle": 230,
+          "common": 15799,
+          "rare": 2005,
+          "epic": 1097,
+          "legendary": 516,
+          "mythical": 138
+        },
+        "joker": {
+          "middle": 0,
+          "common": 0,
+          "rare": 1344,
+          "epic": 58,
+          "legendary": 142,
+          "mythical": 0
+        },
+        "event": {
+          "middle": 0,
+          "common": 71,
+          "rare": 2820,
+          "epic": 0,
+          "legendary": 20,
+          "mythical": 0
+        },
+        "crown": {
+          "middle": 0,
+          "common": 0,
+          "rare": 0,
+          "epic": 471,
+          "legendary": 35,
+          "mythical": 2
+        }
+      },
+      "left": 22
+    }
+  ]
+}

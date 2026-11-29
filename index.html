@@ -166,13 +166,17 @@
       <div class="hl-hand-heading">
         <h2 id="highlightsHandTitle"></h2>
         <div id="highlightsHandControls" class="hl-hand-controls" hidden>
-          <button type="button" id="highlightsDealSkip">Skip</button>
+          <button type="button" id="highlightsDealAll" hidden>Reveal all</button>
           <button type="button" id="highlightsDealReplay">Replay</button>
+          <button type="button" id="highlightsDealSkip" aria-pressed="false">Skip animation</button>
           <button type="button" id="highlightsDealSound" aria-label="Deal sound" aria-pressed="false">Sound off</button>
         </div>
       </div>
       <p id="highlightsHandStatus" role="status"></p>
-      <div id="highlightsHandCards" class="hl-hand-cards"></div>
+      <div class="hl-hand-deal">
+        <div id="highlightsHandCards" class="hl-hand-cards"></div>
+        <button type="button" id="highlightsDealAdvance" class="hl-deal-activate" aria-label="Reveal next card" title="Reveal next card" hidden></button>
+      </div>
     </section>
     <div class="hl-layout"></div>
   </main>
@@ -230,6 +234,7 @@
 <script src="summary/percentile.js"></script>
 <script src="summary/fights.js"></script>
 <script src="summary/share.js"></script>
+<script src="deal/rarity-calibration.js"></script>
 <script src="deal/norms.js"></script>
 <script src="deal/features.js"></script>
 <script src="deal/catalog.js"></script>

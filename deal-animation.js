@@ -4,7 +4,11 @@
 window.DealAnimation = (() => {
   const tierOrder = ["middle", "common", "rare", "epic", "legendary", "mythical"];
   const soundKey = "pm.deal.sound";
+  const skipKey = "pm.deal.skip";
   const glide = "cubic-bezier(.2,.75,.25,1)";
+  const isHigh = ({ input }) => input.rarity === "legendary" || input.rarity === "mythical";
+  const cardTime = entry => isHigh(entry) ? 1320 : 800;
+  const settleTime = 360;
 
   function read(key) {
     try { return localStorage.getItem(key); } catch (_) { return null; }
@@ -61,6 +65,8 @@ window.DealAnimation = (() => {
     const cards = document.getElementById("highlightsHandCards");
     const controls = document.getElementById("highlightsHandControls");
     const skip = document.getElementById("highlightsDealSkip");
+    const revealAll = document.getElementById("highlightsDealAll");
+    const advance = document.getElementById("highlightsDealAdvance");
     const replay = document.getElementById("highlightsDealReplay");
     const sound = document.getElementById("highlightsDealSound");
     const dialog = document.getElementById("highlightsCardDialog");
@@ -71,12 +77,14 @@ window.DealAnimation = (() => {
     const seen = new Set();
     const audio = snapSound();
     let soundOn = read(soundKey) === "on";
+    let skipOn = read(skipKey) === "on";
     let entries = [], run, lifted;
 
     function syncControls() {
       controls.hidden = entries.length === 0;
-      skip.hidden = !run;
-      replay.hidden = Boolean(run) || reduced.matches || !cards.animate;
+      revealAll.hidden = advance.hidden = !run;
+      replay.hidden = Boolean(run) || skipOn || !cards.animate;
+      skip.setAttribute("aria-pressed", String(skipOn));
       sound.setAttribute("aria-pressed", String(soundOn));
       sound.textContent = soundOn ? "Sound on" : "Sound off";
     }
@@ -85,37 +93,26 @@ window.DealAnimation = (() => {
       if (!run) return;
       const session = run;
       run = null;
-      session.stopWaiting?.();
+      clearTimeout(session.timer);
       for (const animation of session.animations) animation.cancel();
       audio.stop();
     }
 
-    function wait(session, duration) {
-      if (run !== session) return Promise.resolve(false);
-      return new Promise(resolve => {
-        const timer = setTimeout(() => end(true), duration);
-        function end(completed) {
-          clearTimeout(timer);
-          session.stopWaiting = null;
-          resolve(completed);
-        }
-        session.stopWaiting = () => end(false);
-      });
+    function after(session, duration, next) {
+      clearTimeout(session.timer);
+      session.timer = setTimeout(() => { if (run === session) next(); }, duration);
     }
 
-    function move(session, element, from, to, duration) {
-      const animation = element.animate([{ transform: from }, { transform: to }], { duration, easing: glide });
-      element.style.transform = to;
+    function animate(session, element, keyframes, duration, delay = 0) {
+      const animation = element.animate(keyframes, { duration, delay, easing: glide, fill: "backwards" });
       session.animations.add(animation);
-      function complete(done) {
-        session.animations.delete(animation);
-        return done;
-      }
-      return animation.finished.then(() => complete(true), () => complete(false));
+      const complete = () => session.animations.delete(animation);
+      animation.finished.then(complete, complete);
+      return animation;
     }
 
     function settle() {
-      const focusSkip = document.activeElement === skip;
+      const restoreFocus = [revealAll, advance].includes(document.activeElement);
       stopDeal();
       for (const entry of entries) {
         entry.back?.remove();
@@ -128,13 +125,14 @@ window.DealAnimation = (() => {
       cards.inert = false;
       cards.dataset.dealStage = "settled";
       syncControls();
-      if (focusSkip) (replay.hidden ? entries[0]?.button : replay)?.focus({ preventScroll: true });
+      if (restoreFocus) (replay.hidden ? entries[0]?.button : replay)?.focus({ preventScroll: true });
     }
 
     function dealPositions() {
       const bounds = entries.map(entry => entry.slot.getBoundingClientRect());
       const first = bounds[0];
-      const lastOnRow = bounds.findLast(rect => Math.abs(rect.top - first.top) < 1);
+      const lastOnRow = bounds.at(-1);
+      if (Math.abs(lastOnRow.top - first.top) >= 1) return null;
       const scale = first.width / entries[0].slot.offsetWidth || 1;
       const centerX = (first.left + lastOnRow.right) / 2;
       const centerY = first.top + first.height / 2;
@@ -153,15 +151,17 @@ window.DealAnimation = (() => {
       });
     }
 
-    async function play() {
-      if (run || !entries.length || reduced.matches || !cards.animate) return;
+    function play() {
+      if (run || !entries.length || skipOn || !cards.animate) return;
       const focusReplay = document.activeElement === replay;
-      const session = run = { animations: new Set() };
+      closeLift();
+      const order = entries.slice().sort((a, b) => tierOrder.indexOf(a.input.rarity) - tierOrder.indexOf(b.input.rarity));
+      const session = run = { animations: new Set(), order, index: 0, fade: reduced.matches };
       if (soundOn) audio.ready();
       cards.inert = true;
       cards.dataset.dealStage = "stack";
       syncControls();
-      if (focusReplay) skip.focus({ preventScroll: true });
+      if (focusReplay) advance.focus({ preventScroll: true });
 
       for (const entry of entries) {
         entry.back = document.createElement("div");
@@ -170,38 +170,75 @@ window.DealAnimation = (() => {
         entry.visual.prepend(entry.back);
         entry.slot.dataset.face = "back";
       }
-      const positions = dealPositions();
+      const highCount = order.filter(isHigh).length;
+      // Budget the opening around the card beats so even a five-card hand full of high tiers fits.
+      const intro = order.length === 5
+        ? Math.min(7780, 6200 + highCount * 350) - order.reduce((ms, entry) => ms + cardTime(entry), 0) - settleTime
+        : 1450;
+      session.positions = session.fade ? null : dealPositions();
+      if (!session.positions) {
+        after(session, intro, () => beginReveals(session));
+        return;
+      }
       entries.forEach(({ slot }, index) => {
-        slot.style.transform = positions[index].stack;
+        slot.style.transform = session.positions[index].stack;
         slot.style.zIndex = entries.length - index;
       });
-      if (!await wait(session, 420)) return;
+      after(session, 320, () => {
+        cards.dataset.dealStage = "fan";
+        entries.forEach(({ slot }, index) => {
+          const { stack, fan } = session.positions[index];
+          animate(session, slot, [{ transform: stack }, { transform: fan }], 250, index * 58);
+          slot.style.transform = fan;
+          slot.style.zIndex = entries.length + index;
+        });
+        after(session, intro - 320, () => beginReveals(session));
+      });
+    }
 
-      cards.dataset.dealStage = "fan";
-      for (const [index, { slot }] of entries.entries()) {
-        const { stack, fan } = positions[index];
-        slot.style.zIndex = entries.length + index;
-        const slide = move(session, slot, stack, fan, 185);
-        if (soundOn) audio.play();
-        if (!await slide || !await wait(session, 15)) return;
+    function beginReveals(session, immediate = false) {
+      if (session.positions) {
+        for (const animation of session.animations) animation.cancel();
+        entries.forEach(({ slot }, index) => { slot.style.transform = session.positions[index].fan; });
       }
-      if (!await wait(session, 395)) return;
-
-      const reveal = entries.slice().sort((a, b) => tierOrder.indexOf(a.input.rarity) - tierOrder.indexOf(b.input.rarity));
       cards.dataset.dealStage = "reveal";
-      for (const [index, { input, slot, visual }] of reveal.entries()) {
-        if ((input.rarity === "legendary" || input.rarity === "mythical") && !await wait(session, 300)) return;
-        slot.style.zIndex = entries.length * 2 + index;
-        if (!await move(session, visual, "perspective(750px) rotateY(0deg)", "perspective(750px) rotateY(90deg)", 115)) return;
-        slot.dataset.face = "front";
-        if (!await move(session, visual, "perspective(750px) rotateY(-90deg)", "perspective(750px) rotateY(0deg)", 150) ||
-            !await wait(session, 20)) return;
-      }
+      nextCard(session, immediate);
+    }
 
-      if (!await wait(session, 180)) return;
-      cards.dataset.dealStage = "settling";
-      await Promise.all(entries.map(({ slot }, index) => move(session, slot, positions[index].fan, "none", 340)));
-      if (run === session) settle();
+    function nextCard(session, immediate = false) {
+      const entry = session.order[session.index++];
+      if (!entry) {
+        if (immediate) return settle();
+        cards.dataset.dealStage = "settling";
+        if (session.positions) entries.forEach(({ slot }, index) => {
+          animate(session, slot, [{ transform: session.positions[index].fan }, { transform: "none" }], settleTime);
+          slot.style.removeProperty("transform");
+        });
+        after(session, settleTime, settle);
+        return;
+      }
+      const { slot, visual } = entry;
+      const started = performance.now();
+      const duration = cardTime(entry);
+      const faceOut = 110;
+      let turn;
+      if (session.positions) slot.style.zIndex = entries.length * 2 + session.index;
+      function showFace() {
+        turn?.cancel();
+        session.pending = null;
+        slot.dataset.face = "front";
+        animate(session, visual, session.fade ? [{ opacity: 0 }, { opacity: 1 }]
+          : [{ transform: "perspective(750px) rotateY(-90deg)" }, { transform: "none" }], 155);
+        if (soundOn) audio.play();
+        after(session, Math.max(0, duration - (performance.now() - started)), () => nextCard(session));
+      }
+      if (immediate) return showFace();
+      session.pending = showFace;
+      after(session, isHigh(entry) ? 400 : 0, () => {
+        turn = animate(session, visual, session.fade ? [{ opacity: 1 }, { opacity: 0 }]
+          : [{ transform: "none" }, { transform: "perspective(750px) rotateY(90deg)" }], faceOut);
+        after(session, faceOut, showFace);
+      });
     }
 
     function cardLabel({ title, rarity, description, comparison, newBest }) {
@@ -299,30 +336,30 @@ window.DealAnimation = (() => {
       const alreadySeen = seen.has(key) || read(storageKey) === "1";
       seen.add(key);
       if (!alreadySeen) write(storageKey, "1");
-      if (!alreadySeen && !reduced.matches && cards.animate && entries.length) void play();
+      if (!alreadySeen && !skipOn && cards.animate && entries.length) play();
       else settle();
     }
 
-    function consumeSkip(event) {
+    advance.addEventListener("click", () => {
       if (!run) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      settle();
-    }
-
-    window.addEventListener("click", consumeSkip, true);
-    window.addEventListener("auxclick", consumeSkip, true);
-    window.addEventListener("mousedown", event => {
-      if (!run) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }, true);
+      const stage = cards.dataset.dealStage;
+      if (stage === "stack" || stage === "fan") beginReveals(run, true);
+      else if (run.pending) run.pending();
+      else nextCard(run, true);
+    });
+    revealAll.addEventListener("click", settle);
+    skip.addEventListener("click", () => {
+      skipOn = !skipOn;
+      write(skipKey, skipOn ? "on" : "off");
+      if (skipOn && run) settle();
+      else syncControls();
+    });
     window.addEventListener("keydown", event => {
-      if (event.key !== "Escape") return;
-      if (!lifted) return consumeSkip(event);
+      if (event.key !== "Escape" || (!lifted && !run)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      returnCard();
+      if (lifted) returnCard();
+      else settle();
     }, true);
     window.addEventListener("resize", () => { if (run) settle(); });
     window.addEventListener("pagehide", () => {
@@ -334,7 +371,7 @@ window.DealAnimation = (() => {
       else syncControls();
       if (reduced.matches && lifted?.closing) closeLift();
     });
-    replay.addEventListener("click", () => { void play(); });
+    replay.addEventListener("click", play);
     sound.addEventListener("click", () => {
       soundOn = !soundOn;
       write(soundKey, soundOn ? "on" : "off");

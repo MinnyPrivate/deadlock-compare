@@ -4,8 +4,9 @@ import path from "node:path";
 import zlib from "node:zlib";
 import vm from "node:vm";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const root = fileURLToPath(new URL("../", import.meta.url));
 
 export function loadNorms(dir = path.join(root, "data/deal-norms")) {
   const index = JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8"));
