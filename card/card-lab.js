@@ -25,6 +25,17 @@
     crown:      { stat: 'Match MVP', value: '1st' },
     joker:      { stat: 'Deaths to Neutrals', value: '7', title: 'The Joker' },
   };
+  const HEROES = [[13, 'Haze'], [31, 'Lash'], [2, 'Seven'], [6, 'Abrams'], [4, 'Lady Geist'], [15, 'Bebop'], [27, 'Yamato'], [18, 'Mo & Krill'], [1, 'Infernus']];
+  const HERO_SUIT = ['combat', 'objectives', 'crown', 'survival', 'souls', 'joker', 'combat', 'objectives', 'survival'];
+  const HERO_RARITY = ['epic', 'common', 'legendary', 'rare', 'epic', 'common', 'mythical', 'rare', 'legendary'];
+  const LAYOUTS = {
+    bleed: ['Full bleed', ' · new default: no oval, no centre pip'],
+    portrait: ['Portrait', ' · the hero fills the oval'],
+    pip: ['Medallion', ' · big pip, small hero (default)'],
+    window: ['Window', ' · hero in the oval, pip in the medallion'],
+    cameo: ['Cameo', ' · hero in front of a ghost pip'],
+    watermark: ['Watermark', ' · no oval, hero printed pale above the pip'],
+  };
   const base = { hero: HAZE, heroName: 'Haze', suit: 'combat', stat: 'Hero Damage' };
   const card = (rarity, extra) => PMCard.render(Object.assign({ rarity }, base, BASE[rarity], extra || {}));
   const suitCard = (suit, rarity, extra) => PMCard.render(Object.assign({ rarity }, base, BASE[rarity], { suit }, STATS[suit], extra || {}));
@@ -53,42 +64,68 @@
     return el;
   }
   const sized = (el, w) => { el.style.setProperty('--w', w + 'px'); return el; };
+  function coin(file, size, label) {
+    const c = document.createElement('div'); c.className = 'lab-coin';
+    const img = document.createElement('img'); img.src = file; img.width = size; img.height = size; img.alt = label;
+    c.appendChild(img);
+    const p = document.createElement('div'); p.className = 'lab-cap'; p.textContent = label; c.appendChild(p);
+    return c;
+  }
 
   // 1. ladder at rest
-  let s = section('The ladder, at rest', 'Cream, cream, cream with engraving, coloured, black.'), r = row(s);
+  let s = section('The ladder, at rest', 'Full bleed: the hero fills the card, the number is the headline, the corners carry the suit. Paper: cream, cream, cream engraved, coloured, black.'), r = row(s);
   for (const k of PMCard.ORDER) cell(r, card(k), `${PMCard.RARITY[k].rank} · ${PMCard.RARITY[k].name}`, LEGEND[k]);
 
-  // 2. ladder on hover
-  s = section('The ladder, on hover (tilted toward the light)'); r = row(s);
-  for (const k of PMCard.ORDER) cell(r, hovered(card(k), 6, -9, 22, 18, .85), `${PMCard.RARITY[k].name}, hover`);
+  // 2. suits: the rainbow
+  s = section('The six inks: red, orange, yellow, green, blue, purple', 'Combat red, Objectives orange, Crown ochre, Survival green, Souls blue, Joker purple. The centre pip is gone: the corners and the paper colour carry the suit.');
+  for (const k of ['common', 'epic', 'legendary', 'mythical']) {
+    r = row(s);
+    for (const su of PMCard.SUITS) cell(r, sized(suitCard(su, k), 205), PMCard.SUIT[su].name, ' · ' + PMCard.RARITY[k].name);
+  }
 
-  // 3. suits
-  s = section('Suits: each has its own ink and pip', 'Combat rust, Survival olive, Souls teal, Objectives purple, Crown brass, Joker misprint.');
+  // 3. joker: redrawn from his two-pip image
+  s = section('Joker: the two-pip jester, redrawn from your image', 'Whole hat, both pips, the ringed eye and the collar. It sits a little smaller in the oval so the hat never meets the edge.');
   r = row(s);
-  for (const k of PMCard.SUITS) cell(r, sized(suitCard(k, 'common'), 205), PMCard.SUIT[k].name, ' · Common');
-  r = row(s);
-  for (const k of PMCard.SUITS) cell(r, sized(suitCard(k, 'epic'), 205), PMCard.SUIT[k].name, ' · Epic');
-  r = row(s);
-  for (const k of PMCard.SUITS) cell(r, sized(suitCard(k, 'legendary'), 205), PMCard.SUIT[k].name, ' · Legendary');
-  r = row(s);
-  for (const k of PMCard.SUITS) cell(r, sized(suitCard(k, 'mythical'), 205), PMCard.SUIT[k].name, ' · Mythical');
+  const big = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  big.setAttribute('viewBox', '0 0 64 64'); big.setAttribute('class', 'lab-icon');
+  const u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); u.setAttribute('href', '#pm-suit-joker'); big.appendChild(u);
+  cell(r, big, 'The icon', ' · one flat shape');
+  for (const k of ['common', 'epic', 'legendary', 'mythical']) cell(r, sized(suitCard('joker', k), 205), 'Joker', ' · ' + PMCard.RARITY[k].name);
 
   // 4. new best
-  s = section('NEW BEST: the only stamp', 'Only when this game beat his own record for the stat.'); r = row(s);
-  cell(r, card('rare', { newBest: true }), 'Rare + New Best');
-  cell(r, suitCard('souls', 'epic', { newBest: true }), 'Epic + New Best');
-  cell(r, card('legendary', { newBest: true }), 'Legendary + New Best');
-  cell(r, card('mythical', { newBest: true }), 'Mythical + New Best');
-
-  // 5. layout
-  s = section('Hero placement: medallion (default) vs cameo', 'Medallion keeps the suit pip whole. Cameo tucks Haze into the oval in front of a ghost pip.');
+  s = section('NEW BEST: the certified seal is back', "Round 1's notched seal, now only for a new personal best. The suit sits in the middle. Black on the red Combat suit, and a paper edge so it lifts off any ink."); r = row(s);
+  cell(r, card('rare', { newBest: true }), 'Rare Combat', ' · black seal');
+  cell(r, suitCard('objectives', 'common', { newBest: true }), 'Common Objectives');
+  cell(r, suitCard('souls', 'epic', { newBest: true }), 'Epic Souls');
+  cell(r, suitCard('survival', 'legendary', { newBest: true }), 'Legendary Survival');
+  cell(r, suitCard('joker', 'mythical', { newBest: true }), 'Mythical Joker');
   r = row(s);
-  cell(r, card('epic'), 'Medallion', ' · Epic');
-  cell(r, card('epic', { layout: 'cameo' }), 'Cameo', ' · Epic');
-  cell(r, suitCard('souls', 'legendary'), 'Medallion', ' · Legendary');
-  cell(r, suitCard('souls', 'legendary', { layout: 'cameo' }), 'Cameo', ' · Legendary');
+  cell(r, card('legendary', { newBest: true }), 'Legendary Combat');
+  cell(r, suitCard('crown', 'epic', { newBest: true }), 'Epic Crown');
+  cell(r, suitCard('souls', 'epic', { newBest: true, mark: 'wax' }), "Round 3's wax seal", ' · for comparison');
 
-  // 6. bad cards
+  // 5. nine heroes
+  const heroCard = (i, extra) => {
+    const [id, name] = HEROES[i], su = HERO_SUIT[i], k = HERO_RARITY[i];
+    return PMCard.render(Object.assign({ rarity: k, hero: id, heroName: name, suit: su }, BASE[k], STATS[su], extra || {}));
+  };
+  s = section('Nine heroes, full bleed', 'Each hero fills the card to the border, pale, with the eyes cut out (or what covers them: Infernus\'s lenses, Abrams\'s glasses, Seven\'s grin under the hat). Then the same nine at 120 px.');
+  r = row(s, 'lab-row lab-row--nine');
+  HEROES.forEach(([, name], i) => cell(r, sized(heroCard(i), 172), name, ' · ' + PMCard.RARITY[HERO_RARITY[i]].name));
+  r = row(s, 'lab-row lab-row--nine');
+  HEROES.forEach((x, i) => r.appendChild(sized(heroCard(i), 120)));
+
+  // 6. hero placement
+  s = section('Full bleed next to the older placements', 'Haze on Epic Souls, Seven on Legendary Combat, Lady Geist on Mythical Survival.');
+  for (const [k, su, i] of [['epic', 'souls', 0], ['legendary', 'combat', 2], ['mythical', 'survival', 4]]) {
+    r = row(s);
+    for (const [L, [name, sub]] of Object.entries(LAYOUTS)) {
+      const [id, hn] = HEROES[i];
+      cell(r, sized(PMCard.render(Object.assign({ rarity: k, hero: id, heroName: hn, suit: su }, BASE[k], STATS[su], { layout: L })), 205), name, sub);
+    }
+  }
+
+  // 7. bad cards
   s = section('Bad cards: the same card, damaged by how bad it was'); r = row(s);
   const badLadder = [
     ['common', 'survival', 1, '1,120', 'Healing', 806],
@@ -101,30 +138,38 @@
     cell(r, PMCard.render(Object.assign({}, base, { rarity: k, suit, bad: lv, value: v, stat, no })), `Bad ${PMCard.RARITY[k].name}`, ' · ' + DAMAGE[lv]);
   }
 
-  // 7. back
-  s = section('The back', 'Brass on matte black. The coin is a placeholder: swap card/src/logo.svg.'); r = row(s);
-  cell(r, PMCard.renderBack(), 'Back, at rest');
+  // 8. back and coin
+  s = section('The back and the coin', 'Your pick from the Gemini sheet (#2), redrawn as clean vector: reeded edge, legend ring "POSTMORTEM · EVERY MATCH HAS A STORY". Also without words.');
+  r = row(s);
+  cell(r, PMCard.renderBack(), 'Back, with the legend');
+  cell(r, PMCard.renderBack({ legend: false }), 'Back, no words', ' · bead ring instead');
   cell(r, hovered(PMCard.renderBack(), 6, -9, 22, 18, .8), 'Back, hover');
+  r = row(s, 'lab-row lab-coins');
+  r.appendChild(coin('assets/logo/postmortem-coin.svg', 220, 'Coin, legend'));
+  r.appendChild(coin('assets/logo/postmortem-coin-plain.svg', 220, 'Coin, no words'));
+  r.appendChild(coin('assets/logo/postmortem-coin.svg', 32, '32 px'));
+  r.appendChild(coin('assets/logo/postmortem-coin-16.svg', 32, '32 px, small cut'));
+  r.appendChild(coin('assets/logo/postmortem-coin-16.svg', 16, '16 px, small cut'));
 
-  // 8. a dealt hand
+  // 9. a dealt hand
   s = section('A dealt hand (click Deal to replay)'); r = row(s, 'lab-hand'); r.id = 'hand';
   const hand = [
     suitCard('survival', 'common', { stat: 'Deaths', value: '3', no: 344 }),
     suitCard('souls', 'rare', { no: 201 }),
-    suitCard('combat', 'common', { stat: 'Accuracy', value: '41%', no: 702, bad: 1 }),
-    suitCard('objectives', 'epic', { no: 77 }),
+    suitCard('objectives', 'common', { no: 702, bad: 1 }),
+    suitCard('joker', 'epic', { no: 77 }),
     card('legendary', { newBest: true }),
   ];
   for (const c of hand) r.appendChild(c);
 
-  // 9. small sizes
+  // 10. small sizes
   s = section('Small: 150 px and 110 px'); r = row(s);
-  for (const k of PMCard.SUITS) r.appendChild(sized(suitCard(k, k === 'crown' ? 'legendary' : 'rare'), 150));
+  for (const k of PMCard.SUITS) r.appendChild(sized(suitCard(k, k === 'crown' ? 'legendary' : 'rare', k === 'objectives' ? { newBest: true } : {}), 150));
   r.appendChild(sized(PMCard.renderBack(), 150));
   r = row(s);
   for (const k of PMCard.ORDER) r.appendChild(sized(card(k), 110));
 
-  // 10. ten on screen
+  // 11. ten on screen
   s = section('Ten on screen (hover across them)'); r = row(s, 'lab-ten'); r.id = 'ten';
   const tenSet = [['common', 'combat'], ['common', 'survival'], ['rare', 'souls'], ['common', 'objectives'], ['epic', 'combat'],
     ['rare', 'survival'], ['legendary', 'souls'], ['common', 'joker'], ['rare', 'objectives'], ['mythical', 'crown']];
