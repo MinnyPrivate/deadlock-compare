@@ -257,7 +257,7 @@ window.Summary = (() => {
     const pending = awardsPending || accoladePending ? `<span class="hl-place-pending">
       ${awardsPending ? previewPending("MVP awards") : ""}${accoladePending ? previewPending("Accolades") : ""}</span>` : "";
     const teamBest = rows.find(x => x.p.team === p.team) === r;
-    const parts = VALVE_ROWS.map(([label, i]) => ({ label, v: r.v.points[i] })).sort((a, b) => b.v - a.v);
+    const parts = VALVE_ROWS.map(([label, i]) => ({ label, v: r.v.flatPoints[i] })).sort((a, b) => b.v - a.v);
     const boost = parts[0], drag = parts[parts.length - 1];
     const bottom = r.place > n - 3;
     return {

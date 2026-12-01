@@ -1,6 +1,6 @@
 "use strict";
 // MVP tab: rank the match roster and show the stats behind each place.
-// Standard games use the hero's expected stat at this duration. Brawl uses its own lobby.
+// The Valve estimate uses all-length hero averages. Impact and Raw use length-aware stats in standard games.
 
 const MVP_CATS = {
   fight: { name: "Fighting", c: "#E8604C" },
@@ -55,7 +55,7 @@ const MVP_NORM = {
 };
 const SURV_IDS = new Set(["deaths", "taken", "mitig"]);
 const MVP_MODES = {
-  valve: { name: "Valve", sub: "Estimated points from Valve's six stats, each compared with the average for that hero in games of this length" },
+  valve: { name: "Valve", sub: "Estimated award points from six stats compared with each hero's all-length averages" },
   impact: { name: "Impact", sub: "Weighted toward what wins fights and games" },
   raw: { name: "Raw", sub: "The scoreboard: every stat counts the same" },
 };
@@ -171,7 +171,7 @@ window.renderMvp = function renderMvp() {
       ${cardFace(p, "row")}
       <span class="who"><span class="hn">${esc(heroName(p))}${p.left ? ` <span class="leftTag" title="Left the match at ${fmtTime(p.left)}">LEFT</span>` : ""}</span>${brawl ? "" : rankHtml(p.badge) || `<span class="rank none">Unranked</span>`}</span>
       ${valve ? divBar(r.score, top, "") : catBar(r, top)}
-      <span class="score ${valve ? dvClass(r.score, 1) : ""}"${valve ? ` title="Place follows Valve's own all-length scoring, while points are adjusted for ${window.PM_SCORE.lengthLabel(state.match.duration_s)} (${dvWord(r.score).toLowerCase()} for this hero)."` : ""}>${valve ? `${dv(r.score, 1)} <small>est.</small>` : Math.round(r.score)}</span>
+      <span class="score ${valve ? dvClass(r.score, 1) : ""}"${valve ? ` title="Estimated award points used for lobby place."` : ""}>${valve ? `${dv(r.score, 1)} <small>est.</small>` : Math.round(r.score)}</span>
       <span class="valve">${v ? `<span class="badge${p.mvp > 1 ? " key" : ""}" title="Valve's recorded ${p.mvp === 1 ? "MVP" : "Key Player"}">${p.mvp === 1 ? "MVP" : "KEY"}</span>` : ""}</span>
     </button>`;
   }
@@ -319,7 +319,7 @@ function valveRows() {
   const c = valveCache(), byPlayer = new Map(state.players.map(p => [p.slot, p]));
   return window.PM_SCORE.rankValve(c.scored.players)
     .filter(v => byPlayer.has(v.slot))
-    .map((v, i) => ({ p: byPlayer.get(v.slot), v, score: v.score, place: i + 1 }));
+    .map((v, i) => ({ p: byPlayer.get(v.slot), v, score: v.flatScore, place: i + 1 }));
 }
 
 // Table rows in display order: [label, index into the scoring arrays, kind]
@@ -330,11 +330,13 @@ function whyValve(rows, pick) {
   const p = pick.p, T = TEAMS[p.team], v = pick.v;
   const won = state.match.winning_team === p.team;
   const gname = (window.HERO_NAMES || {})[v.graded_hero] || "Hero " + v.graded_hero;
-  const pts = VALVE_ROWS.map(([label, i]) => ({ label, i, v: v.values[i], avg: v.means[i], pts: v.points[i] }));
+  const table = window.HERO_TABLE;
+  const reference = table.heroes[v.graded_hero] || table.fallback;
+  const pts = VALVE_ROWS.map(([label, i]) => ({ label, i, v: v.values[i], avg: reference.mean[i], pts: v.flatPoints[i] }));
   const maxAbs = Math.max(0.5, ...pts.map(x => Math.abs(x.pts)));
   const byPts = pts.slice().sort((a, b) => b.pts - a.pts);
   const best = byPts.filter(x => x.pts > 0).slice(0, 2), worst = byPts.filter(x => x.pts < -0.15 && !best.includes(x)).reverse().slice(0, 2);
-  let summary = `${ordinal(pick.place)} of ${rows.length} with ${pick.score.toFixed(2)} length-adjusted points`;
+  let summary = `${ordinal(pick.place)} of ${rows.length} with ${pick.score.toFixed(2)} estimated award points`;
   summary += best.length ? `, carried by ${listJoin(best.map(x => VALVE_SAY[x.i]))}.` : ".";
   if (worst.length) summary += ` Biggest gaps: ${listJoin(worst.map(x => VALVE_SAY[x.i]))}.`;
 
@@ -349,13 +351,13 @@ function whyValve(rows, pick) {
       const idx = winners.findIndex(r => r.p.slot === valveMvp.slot);
       if (idx >= 0) {
         const gap = winners[0].v.flatScore - winners[idx].v.flatScore;
-        valveLine = `Valve's MVP was ${valveMvp.hero}. Our award estimate ranks ${valveMvp.hero} ${ordinal(idx + 1)} on the winning team, ${gap.toFixed(2)} points behind.${gap < 0.15 ? " A near tie." : ""}`;
+        valveLine = `Valve awarded MVP to ${valveMvp.hero}. Our model picks ${winners[0].p.hero} by ${gap.toFixed(2)} points.`;
       }
     }
   }
   const notes = [];
-  if (String(v.graded_hero) !== String(p.heroId)) notes.push(`Valve's award estimate uses ${gname}'s averages after an apparent pre-game swap. The stats below compare ${p.hero} in ${window.PM_SCORE.lengthLabel(state.match.duration_s)}.`);
-  if (!v.knownHero) notes.push(`No averages for this hero yet. Graded against the all-hero average for ${window.PM_SCORE.lengthLabel(state.match.duration_s)}.`);
+  if (String(v.graded_hero) !== String(p.heroId)) notes.push(`The model uses ${gname}'s averages because that hero's accolade tiers fit better. A pre-match hero swap can cause this.`);
+  if (!v.inTable) notes.push("The model uses all-hero averages until this hero has a reference table.");
 
   let h = `<div class="mvpWhy" style="--tc:${T.c}">
     <div class="whyHead">
@@ -369,7 +371,7 @@ function whyValve(rows, pick) {
     </div>
     <p class="summary">${esc(summary)}${valveLine ? `<br><span class="vl">${esc(valveLine)}</span>` : ""}</p>
     <div class="whyTable valve">
-      <div class="wr th"><span>Stat</span><span class="r">Value</span><span class="r">${v.knownHero ? `Avg ${esc(p.hero)}` : "All-hero avg"} <br>in ${window.PM_SCORE.lengthLabel(state.match.duration_s)}</span><span>Points</span></div>`;
+      <div class="wr th"><span>Stat</span><span class="r">Value</span><span class="r">${v.inTable ? `Avg ${esc(gname)}` : "All-hero avg"} <br>across match lengths</span><span>Points</span></div>`;
   for (const x of pts) {
     h += `<div class="wr" title="${x.i === 2 ? "More deaths than average gives negative points." : ""}">
       <span class="sn">${esc(x.label)}</span>
@@ -379,10 +381,10 @@ function whyValve(rows, pick) {
     </div>`;
   }
   h += `</div>`;
-  if (Math.abs(v.offset) >= 0.05) h += `<div class="vNote">Includes a hero adjustment of ${signed(v.offset, 2)}.</div>`;
+  if (Math.abs(reference.offset) >= 0.005) h += `<div class="vNote">Includes a hero adjustment of ${signed(reference.offset, 2)}.</div>`;
   for (const n of notes) h += `<div class="vNote">${esc(n)}</div>`;
   h += whenHtml(p);
-  h += `<div class="whyFoot">Six stats compared with this hero in games of this length. Place follows Valve's own all-length scoring while points are length-adjusted, so a lower place can show more points (matches Valve's MVP in 492 of 500 ranked matches; 99 of 100 on the fixed check). Kills, assists and hero damage plus ally healing count fully, objective damage half, deaths minus half, souls one fifth.</div></div>`;
+  h += `<div class="whyFoot">The highest estimate on the winning team is our MVP pick. MVP and KEY badges are Valve's recorded awards. Kills, assists and hero damage plus ally healing count fully, objective damage half, deaths minus half, souls one fifth.</div></div>`;
   return h;
 }
 

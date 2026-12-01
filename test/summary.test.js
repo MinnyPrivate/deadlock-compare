@@ -144,7 +144,7 @@ test("Summary place card and MVP Valve tab agree on every player's place across 
     state.mvpMode = "valve";
     state.mvpPick = null;
     ctx.renderMvp();
-    assert.match(elements.mvpView.innerHTML, /Place follows Valve's own all-length scoring while points are length-adjusted/);
+    assert.match(elements.mvpView.innerHTML, /Estimated award points used for lobby place/);
     const mvpPlaces = {};
     const mvpRe = /<button class="mvpRow[^"]*" data-slot="(\d+)"[\s\S]*?<span class="place">(\d+)<\/span>/g;
     let m;
@@ -152,10 +152,12 @@ test("Summary place card and MVP Valve tab agree on every player's place across 
     assert.equal(Object.keys(mvpPlaces).length, mi.players.length);
 
     const rows = ctx.valveRows();
-    const byLength = rows.slice().sort((a, b) => b.score - a.score);
+    const byLength = rows.slice().sort((a, b) => b.v.score - a.v.score);
     if (rows.some((r, idx) => r.p.slot !== byLength[idx].p.slot)) sawFlatVsLengthDifference = true;
 
     for (const p of mi.players) {
+      const row = rows.find(r => r.p.slot === p.player_slot);
+      assert.equal(row.score, row.v.flatScore);
       const inspected = await ctx.Summary.inspectCards(mi, Number(p.player_slot));
       const hit = /<b class="hl-big">(\d+)(?:st|nd|rd|th)<\/b>/.exec(inspected.candidates.place.big);
       assert.ok(hit, `Summary place missing for ${id} slot ${p.player_slot}`);
