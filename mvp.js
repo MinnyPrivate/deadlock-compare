@@ -330,9 +330,7 @@ function whyValve(rows, pick) {
   const p = pick.p, T = TEAMS[p.team], v = pick.v;
   const won = state.match.winning_team === p.team;
   const gname = (window.HERO_NAMES || {})[v.graded_hero] || "Hero " + v.graded_hero;
-  const table = window.HERO_TABLE;
-  const reference = table.heroes[v.graded_hero] || table.fallback;
-  const pts = VALVE_ROWS.map(([label, i]) => ({ label, i, v: v.values[i], avg: reference.mean[i], pts: v.flatPoints[i] }));
+  const pts = VALVE_ROWS.map(([label, i]) => ({ label, i, v: v.values[i], avg: v.flatMeans[i], pts: v.flatPoints[i] }));
   const maxAbs = Math.max(0.5, ...pts.map(x => Math.abs(x.pts)));
   const byPts = pts.slice().sort((a, b) => b.pts - a.pts);
   const best = byPts.filter(x => x.pts > 0).slice(0, 2), worst = byPts.filter(x => x.pts < -0.15 && !best.includes(x)).reverse().slice(0, 2);
@@ -356,7 +354,10 @@ function whyValve(rows, pick) {
     }
   }
   const notes = [];
-  if (String(v.graded_hero) !== String(p.heroId)) notes.push(`The model uses ${gname}'s averages because that hero's accolade tiers fit better. A pre-match hero swap can cause this.`);
+  if (String(v.graded_hero) !== String(p.heroId)) {
+    notes.push(v.recordedPregame ? `The model uses ${gname}'s averages because this player switched heroes before the match.` :
+      `The model uses ${gname}'s averages because that hero's accolade tiers fit better. A pre-match hero swap can cause this.`);
+  }
   if (!v.inTable) notes.push("The model uses all-hero averages until this hero has a reference table.");
 
   let h = `<div class="mvpWhy" style="--tc:${T.c}">
@@ -381,7 +382,7 @@ function whyValve(rows, pick) {
     </div>`;
   }
   h += `</div>`;
-  if (Math.abs(reference.offset) >= 0.005) h += `<div class="vNote">Includes a hero adjustment of ${signed(reference.offset, 2)}.</div>`;
+  if (Math.abs(v.flatOffset) >= 0.005) h += `<div class="vNote">Includes a hero adjustment of ${signed(v.flatOffset, 2)}.</div>`;
   for (const n of notes) h += `<div class="vNote">${esc(n)}</div>`;
   h += whenHtml(p);
   h += `<div class="whyFoot">The highest estimate on the winning team is our MVP pick. MVP and KEY badges are Valve's recorded awards. Kills, assists and hero damage plus ally healing count fully, objective damage half, deaths minus half, souls one fifth.</div></div>`;

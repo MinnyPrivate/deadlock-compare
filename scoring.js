@@ -160,6 +160,41 @@
     return bestS > ownS ? bestH : own;
   }
 
+  function awardReference(p, table, mode) {
+    if (Number.isSafeInteger(p.pregame_hero_id) && p.pregame_hero_id > 0) return String(p.pregame_hero_id);
+    const own = String(p.hero_id);
+    if (!Object.hasOwn(table, "swapMismatches")) return gradedHero(p, table);
+    if (table.swapMismatches === null || ![4, 8, "Ranked"].includes(mode) || !Object.hasOwn(table.heroes, own)) return own;
+    if (table.swapMismatches === "legacy") return gradedHero(p, table);
+
+    const accolades = (p.accolades || []).filter(a =>
+      table.swap_accolade_ids.includes(a.accolade_id) && Number.isFinite(a.accolade_stat_value));
+    if (accolades.length < 6) return own;
+    const count = row => accolades.filter(a => {
+      const cuts = row.thr[a.accolade_id];
+      return cuts?.every(Number.isFinite) && cuts.filter(cut => a.accolade_stat_value >= cut).length ===
+        (a.accolade_threshold_achieved ?? -1) + 1;
+    }).length;
+    const ownHits = count(table.heroes[own]);
+    let best = own, bestHits = ownHits, tied = false;
+    for (const [hero, row] of Object.entries(table.heroes)) {
+      if (hero === own) continue;
+      const hits = count(row);
+      if (hits === bestHits) tied = true;
+      if (hits > bestHits) {
+        best = hero;
+        bestHits = hits;
+        tied = false;
+      }
+    }
+    return !tied && bestHits - ownHits >= 2 && bestHits >= accolades.length - table.swapMismatches ? best : own;
+  }
+
+  function currentAwardTable(mi, table) {
+    const start = typeof mi.start_time === "number" ? mi.start_time : Date.parse(mi.start_time) / 1000;
+    return table.postPatch && start >= table.postPatch.startTime ? { ...table, ...table.postPatch } : table;
+  }
+
   function statValues(p) {
     const st = p.stats || [{}];
     const f = st[st.length - 1] || {};
@@ -172,11 +207,12 @@
   // Valve's own award model is all-length, so flatScore/picks preserve Valve MVP agreement while
   // score/points/means compare each player against their hero in games of this length.
   function scoreMatch(mi, table) {
+    const awardTable = currentAwardTable(mi, table);
     const out = [];
     for (const p of mi.players) {
-      const g = gradedHero(p, table);
-      const inTable = Object.hasOwn(table.heroes, g);
-      const row = inTable ? table.heroes[g] : table.fallback;
+      const g = awardReference(p, awardTable, mi.match_mode);
+      const inTable = Object.hasOwn(awardTable.heroes, g);
+      const row = inTable ? awardTable.heroes[g] : awardTable.fallback;
       const x = statValues(p);
       const pts = x.map((v, i) => row.ppu[i] * (v - row.mean[i]));
       const off = row.offset;
@@ -204,6 +240,9 @@
         score: points.reduce((sum, v) => sum + v, 0) + offset,
         flatScore,
         flatPoints: pts,
+        flatMeans: row.mean,
+        flatOffset: off,
+        recordedPregame: p.pregame_hero_id === Number(g),
         valve_rank: p.mvp_rank || 0,
       });
     }
@@ -243,14 +282,15 @@
   // How well the table predicts the real accolade tiers in this match, and how many players were graded
   // against another hero. Used for the "table may be out of date" note.
   function tableHealth(mi, table, scored) {
+    const awardTable = currentAwardTable(mi, table);
     let ok = 0, n = 0, swapped = 0;
     (scored || scoreMatch(mi, table)).players.forEach((r, i) => {
       const p = mi.players[i];
       if (String(r.graded_hero) !== String(p.hero_id)) swapped++;
-      const row = table.heroes[String(r.graded_hero)];
+      const row = awardTable.heroes[String(r.graded_hero)];
       if (!row) return;
       for (const a of p.accolades || []) {
-        if (!table.swap_accolade_ids.includes(a.accolade_id)) continue;
+        if (!awardTable.swap_accolade_ids.includes(a.accolade_id)) continue;
         const t = row.thr[String(a.accolade_id)];
         const v = a.accolade_stat_value || 0;
         const pred = (v >= t[0] ? 1 : 0) + (v >= t[1] ? 1 : 0) + (v >= t[2] ? 1 : 0);
@@ -331,7 +371,7 @@
   }
   function laneScore(p, norms, T) { return dot(earlyZ(p, norms, T === undefined ? 540 : T), W_VALVE); }
 
-  const api = { expected, lengthLabel, percentileVersionMismatch, warnPercentileMismatch, rankValve, W_VALVE, SNAP_TIMES, gradedHero, statValues, scoreMatch, tableHealth, snapAt, timeDead, values, interp,
+  const api = { expected, lengthLabel, percentileVersionMismatch, warnPercentileMismatch, rankValve, W_VALVE, SNAP_TIMES, gradedHero, awardReference, statValues, scoreMatch, tableHealth, snapAt, timeDead, values, interp,
     earlyZ, lateZ, dot, earlyTime, phaseScores, laneScore };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.PM_SCORE = api;

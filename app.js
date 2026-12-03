@@ -497,8 +497,15 @@ function companionResult(info) {
 }
 function show(data, my, mismatch = false) {
   if (my !== loadSeq || (state.match && state.previewSlot === null)) return;
-  const mi = data && (data.match_info || data);
+  let mi = data && (data.match_info || data);
   if (!mi || !Array.isArray(mi.players) || !mi.players.length) throw new Error("This match has no player data.");
+  const pregame = data.pregame_hero_ids;
+  if (pregame && typeof pregame === "object") {
+    mi = { ...mi, players: mi.players.map(player => {
+      const hero = Object.hasOwn(pregame, player.account_id) ? pregame[player.account_id] : null;
+      return Number.isSafeInteger(hero) && hero > 0 ? { ...player, pregame_hero_id: hero } : player;
+    }) };
+  }
   const fromPreview = state.previewSlot !== null;
   const confirmed = fromPreview && !mismatch && companionResult(state.match) === companionResult(mi);
   const picked = fromPreview && state.sel ? state.players.filter(p => state.sel.has(p.slot)) : null;
